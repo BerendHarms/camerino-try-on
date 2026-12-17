@@ -1,5 +1,7 @@
 # Camerino: an AI fitting room for any online store
 
+[![tests](https://github.com/BerendHarms/camerino-try-on/actions/workflows/test.yml/badge.svg)](https://github.com/BerendHarms/camerino-try-on/actions/workflows/test.yml)
+
 *Camerino* is Italian for fitting room.
 
 See a garment on a photo of yourself, in your own room, before you buy it. Drag a product photo from any store into the Chrome side panel, or right-click it and choose **Try this on me**. Camerino renders the garment on you in up to three poses, and it can combine items from different stores into one outfit. The same photos, picks and results are available in **Claude Code** through a plugin.
@@ -99,12 +101,23 @@ The tests cover the API, accounts, limits, screening, the MCP endpoint, the plug
 
 `server/Dockerfile` and `server/fly.toml` are the hosting setup. `server/src/config.mjs` lists every variable.
 
+## Design decisions
+
+- **No npm dependencies on the server.** It handles photos of people, so I want to be able to read all the code that touches them. The cost is more of my own code, for example for routing and limits.
+- **One server for two clients.** The extension and Claude Code use the same accounts, limits and safety checks. A rule exists once, so a client cannot skip it.
+- **Refuse when unsure.** If the image check cannot run, the upload is refused. This costs a good upload now and then.
+- **Read a page only on a click.** The extension uses `activeTab` and not access to all websites. The price is that it cannot find products by itself.
+
 ## Known limits
 
 - **No fit or size advice.** The image shows how a garment might look, not whether it fits.
 - **Desktop only.** Chrome extensions do not run on phones.
 - **Small scale.** Data lives in JSON files on one machine. That is enough for a beta, not for many users.
 - **Some stores block downloads** of their images. Drag the image or paste a screenshot instead.
+
+## Status and roadmap
+
+I started Camerino in October 2026 and run it as a hosted beta. [`ROADMAP.md`](ROADMAP.md) lists what comes next. I build it with Claude Code. The public history is short, because this repository is a clean export of a private one that also holds market research.
 
 ## License
 
