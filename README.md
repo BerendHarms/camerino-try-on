@@ -66,7 +66,7 @@ Set a key before `npm start`. The server selects the engine.
 
 ## Safety and privacy by design
 
-Try-on tools can be misused to make intimate images of people, so the refusals came before the features.
+Try-on tools can be misused to make intimate images of people, so consent and refusals were part of the first version.
 
 - **Consent:** each photo needs a confirmation that it shows you and that you are 18 or older. The server refuses a photo without both.
 - **No underwear, lingerie or swimwear:** a keyword filter (English and Italian) refuses these items.
