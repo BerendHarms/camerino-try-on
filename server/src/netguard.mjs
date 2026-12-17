@@ -1,4 +1,4 @@
-import dns from 'node:dns/promises';
+import dns from 'node:dns';
 import net from 'node:net';
 
 // The server downloads images and product pages from URLs the user picked.
@@ -63,6 +63,8 @@ export function isPrivateAddress(ip) {
   return true;
 }
 
+const BLOCKED = 'That address is not reachable from the try-on server';
+
 export async function assertPublicUrl(rawUrl, { allowPrivate = false } = {}) {
   let url;
   try {
@@ -75,9 +77,22 @@ export async function assertPublicUrl(rawUrl, { allowPrivate = false } = {}) {
   }
   if (allowPrivate) return url;
   const host = url.hostname.replace(/^\[|\]$/g, '');
-  const addresses = net.isIP(host) ? [host] : (await dns.lookup(host, { all: true })).map((a) => a.address);
+  const addresses = net.isIP(host) ? [host] : (await dns.promises.lookup(host, { all: true })).map((a) => a.address);
   if (addresses.length === 0 || addresses.some(isPrivateAddress)) {
-    throw new Error('That address is not reachable from the try-on server');
+    throw new Error(BLOCKED);
   }
   return url;
+}
+
+// A dns.lookup for the connection itself. A name can resolve to a public
+// address for the check above and to an internal one a moment later (DNS
+// rebinding), so the address that is checked here is the one that is used.
+// A literal IP address never gets here: only assertPublicUrl sees it.
+export function guardedLookup(hostname, options, callback) {
+  dns.lookup(hostname, { ...options, all: true }, (err, addresses) => {
+    if (err) return callback(err);
+    if (addresses.length === 0 || addresses.some((a) => isPrivateAddress(a.address))) return callback(new Error(BLOCKED));
+    if (options.all) return callback(null, addresses);
+    callback(null, addresses[0].address, addresses[0].family);
+  });
 }

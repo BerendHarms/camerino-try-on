@@ -1,4 +1,8 @@
-import { assertPublicUrl } from './netguard.mjs';
+import http from 'node:http';
+import https from 'node:https';
+import { Readable, pipeline } from 'node:stream';
+import zlib from 'node:zlib';
+import { assertPublicUrl, guardedLookup } from './netguard.mjs';
 
 export const MAX_IMAGE_BYTES = 15 * 1024 * 1024;
 const SUPPORTED = new Set(['image/jpeg', 'image/png', 'image/webp']);
@@ -85,7 +89,47 @@ export function imageSize(buf) {
   return null;
 }
 
-async function guardedFetch(rawUrl, { allowPrivate, accept, referer, maxBytes, fetchImpl = fetch }) {
+const DECODERS = new Map([['gzip', zlib.createGunzip], ['deflate', zlib.createInflate], ['br', zlib.createBrotliDecompress]]);
+
+// GET with a custom DNS lookup, which fetch() cannot take without a package.
+// It does not follow redirects. `agent: false` gives each request its own
+// connection, so it never reuses one that was opened without the lookup.
+function request(url, { headers, signal, lookup }) {
+  return new Promise((resolve, reject) => {
+    const { protocol, host } = new URL(url);
+    const client = protocol === 'https:' ? https : http;
+    // The same headers and protocol list as fetch() sends: some stores refuse other requests.
+    const sent = { host, connection: 'keep-alive', ...headers, 'sec-fetch-mode': 'cors', 'accept-encoding': 'br, gzip, deflate' };
+    const options = { headers: sent, signal, lookup, agent: false, ALPNProtocols: ['http/1.1'] };
+    const req = client.get(url, options, (res) => {
+      const decoder = DECODERS.get(res.headers['content-encoding']?.trim().toLowerCase())?.();
+      // pipeline passes a failed or cancelled body on to the other side.
+      const body = decoder ? pipeline(res, decoder, () => {}) : res;
+      resolve({
+        status: res.statusCode,
+        ok: res.statusCode >= 200 && res.statusCode < 300,
+        headers: { get: (name) => res.headers[name] ?? null },
+        body: Readable.toWeb(body),
+      });
+    });
+    req.on('error', (e) => reject(signal.aborted ? signal.reason : e));
+  });
+}
+
+// Counts the bytes as they arrive (after decompression), so a huge body
+// without an honest content-length cannot fill the memory.
+async function readBody(res, maxBytes) {
+  const chunks = [];
+  let size = 0;
+  for await (const chunk of res.body ?? []) {
+    size += chunk.length;
+    if (size > maxBytes) throw new Error('File is too large');
+    chunks.push(chunk);
+  }
+  return Buffer.concat(chunks);
+}
+
+async function guardedFetch(rawUrl, { allowPrivate, accept, referer, maxBytes, fetchImpl = request }) {
   let url = rawUrl;
   for (let hop = 0; hop < 5; hop++) {
     await assertPublicUrl(url, { allowPrivate });
@@ -98,16 +142,19 @@ async function guardedFetch(rawUrl, { allowPrivate, accept, referer, maxBytes, f
         ...(referer ? { Referer: referer } : {}),
       },
       signal: AbortSignal.timeout(20_000),
+      lookup: allowPrivate ? undefined : guardedLookup,
     });
     if (res.status >= 300 && res.status < 400 && res.headers.get('location')) {
+      await res.body?.cancel();
       url = new URL(res.headers.get('location'), url).href;
       continue;
     }
-    if (!res.ok) throw new Error(`The store returned HTTP ${res.status}`);
-    const declared = Number(res.headers.get('content-length') || 0);
-    if (declared > maxBytes) throw new Error('File is too large');
-    const buf = Buffer.from(await res.arrayBuffer());
-    if (buf.length > maxBytes) throw new Error('File is too large');
+    const tooLarge = Number(res.headers.get('content-length') || 0) > maxBytes;
+    if (!res.ok || tooLarge) {
+      await res.body?.cancel();
+      throw new Error(tooLarge && res.ok ? 'File is too large' : `The store returned HTTP ${res.status}`);
+    }
+    const buf = await readBody(res, maxBytes);
     return { buf, finalUrl: url, contentType: res.headers.get('content-type') || '' };
   }
   throw new Error('Too many redirects');
