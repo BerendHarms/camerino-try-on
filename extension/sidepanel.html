@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Camerino</title>
+  <link rel="stylesheet" href="sidepanel.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand"><img src="icons/icon-32.png" alt="" width="22" height="22"><span>Camerino</span></div>
+    <span id="engine" class="pill" hidden></span>
+    <button id="guide-btn" class="icon-btn" type="button" title="How it works" aria-label="How it works">?</button>
+    <button id="settings-btn" class="icon-btn" type="button" title="Settings" aria-label="Settings">
+      <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M19.4 13a7.6 7.6 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7.4 7.4 0 0 0-1.7-1L15 3.5h-4l-.4 2.5a7.4 7.4 0 0 0-1.7 1l-2.4-1-2 3.4L6.6 11a7.6 7.6 0 0 0 0 2l-2 1.6 2 3.4 2.4-1a7.4 7.4 0 0 0 1.7 1l.4 2.5h4l.4-2.5a7.4 7.4 0 0 0 1.7-1l2.4 1 2-3.4zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg>
+    </button>
+  </header>
+
+  <main>
+    <section id="connect" class="card" hidden>
+      <h2 id="auth-title">Sign in to Camerino</h2>
+      <p class="muted small">See any clothes you find online on yourself, in your own room.</p>
+      <div class="tabs" role="tablist">
+        <button id="tab-login" class="tab" type="button" role="tab" aria-selected="true">Sign in</button>
+        <button id="tab-signup" class="tab" type="button" role="tab" aria-selected="false">Create account</button>
+      </div>
+      <form id="auth-form" class="stack" novalidate>
+        <label>Email<input id="email" type="email" autocomplete="email" required></label>
+        <label>Password<input id="password" type="password" autocomplete="current-password" minlength="8" required></label>
+        <div id="signup-only" class="stack" hidden>
+          <label id="code-row" hidden>Invite code<input id="code" autocomplete="off" spellcheck="false"></label>
+          <label class="check"><input type="checkbox" id="adult"> I am 18 or older</label>
+          <p class="muted small">By creating an account you agree to the <a id="terms-link" target="_blank" rel="noopener">terms of use</a> and the <a id="privacy-link" target="_blank" rel="noopener">privacy policy</a>.</p>
+        </div>
+        <button id="auth-btn" class="primary" type="submit">Sign in</button>
+        <p id="connect-error" class="error" role="alert" hidden></p>
+      </form>
+      <details class="advanced">
+        <summary>Advanced</summary>
+        <label>Server address<input id="server-url" type="url" placeholder="https://camerino-try-on.fly.dev"></label>
+        <label>Access token (instead of an account)<input id="token" type="password" autocomplete="off" spellcheck="false"></label>
+        <button id="token-btn" class="ghost" type="button">Connect with token</button>
+      </details>
+    </section>
+
+    <div id="app" hidden>
+      <section id="guide" class="card guide" hidden>
+        <div class="card-head">
+          <h2>How it works</h2>
+          <button id="guide-close" class="icon-btn" type="button" title="Hide this guide" aria-label="Hide this guide">×</button>
+        </div>
+        <ol>
+          <li><strong>Add 2–3 photos of yourself.</strong> Stand in good light. Tick the consent boxes.</li>
+          <li><strong>Shop as usual.</strong> Open any store. Keep this panel open next to it.</li>
+          <li><strong>Drag a coat or sweater into the box below.</strong> You can also paste a screenshot (Cmd/Ctrl+V).</li>
+          <li><strong>Wait up to 30 seconds.</strong> The AI fits the item on you. Each pose takes about that long.</li>
+        </ol>
+      </section>
+
+      <section id="you-card" class="card">
+        <div class="card-head">
+          <h2>You</h2>
+          <button id="add-photo-btn" class="ghost" type="button">+ Add photo</button>
+        </div>
+        <p id="photo-hint" class="muted small">Add a full-body photo of yourself standing in your room, in good light.</p>
+        <div id="photos" class="photos"></div>
+        <input id="photo-file" type="file" accept="image/jpeg,image/png,image/webp" hidden>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <h2>Picked items</h2>
+        </div>
+        <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="Drop a garment image here, paste one, or click to choose a file">
+          <strong>Drop a garment image here</strong>
+          <span class="muted small">Drag it from the store, paste a screenshot (Cmd/Ctrl+V), or click to choose a file.</span>
+        </div>
+        <input id="garment-file" type="file" accept="image/jpeg,image/png,image/webp" multiple hidden>
+        <p id="items-empty" class="muted small">You can also right-click any product photo on a store and choose <strong>Try this on me</strong>.</p>
+        <ul id="items" class="items"></ul>
+        <div id="poses" class="poses" role="group" aria-label="Poses"></div>
+        <button id="tryon-btn" class="primary" type="button" disabled>Try on</button>
+        <p id="tryon-hint" class="muted small"></p>
+      </section>
+
+      <section id="results-section" hidden>
+        <h2 class="section-title">Results</h2>
+        <div id="results"></div>
+      </section>
+
+      <footer class="foot">
+        <p class="muted small">Images are AI-generated illustrations of how a garment might look, not a guarantee of fit or size. Underwear and swimwear are not supported.</p>
+        <button id="delete-all-btn" class="link danger" type="button">Delete all my data</button>
+      </footer>
+    </div>
+  </main>
+
+  <dialog id="consent">
+    <form method="dialog">
+      <h3>Add a photo of yourself</h3>
+      <img id="consent-preview" alt="Photo preview">
+      <label class="check"><input type="checkbox" id="c-me"> This is a photo of me</label>
+      <label class="check"><input type="checkbox" id="c-adult"> I am 18 or older</label>
+      <label>Label<input id="c-label" value="Full body" maxlength="80"></label>
+      <p class="muted small">The photo is resized, its location data is removed, and it is stored on your Camerino server. It is sent to the AI provider only to make your try-ons. You can delete it anytime.</p>
+      <menu>
+        <button value="cancel" class="ghost">Cancel</button>
+        <button id="c-ok" value="ok" class="primary" disabled>Add photo</button>
+      </menu>
+    </form>
+  </dialog>
+
+  <dialog id="settings">
+    <form method="dialog">
+      <h3>Account</h3>
+      <p class="small">Signed in as <strong id="s-account">–</strong></p>
+      <p class="muted small">Engine: <strong id="s-engine">–</strong> · <span id="s-server"></span></p>
+      <menu>
+        <button id="s-delete" value="delete" class="ghost danger">Delete my account</button>
+        <button value="signout" class="ghost">Sign out</button>
+        <button value="cancel" class="primary">Close</button>
+      </menu>
+    </form>
+  </dialog>
+
+  <div id="toast" role="status" aria-live="polite" hidden></div>
+  <script type="module" src="sidepanel.js"></script>
+</body>
+</html>

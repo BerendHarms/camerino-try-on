@@ -1,0 +1,15 @@
+{
+  "name": "camerino",
+  "owner": {
+    "name": "Berend Harms"
+  },
+  "description": "Camerino: an AI fitting room for anything you shop online.",
+  "plugins": [
+    {
+      "name": "camerino",
+      "source": "./plugins/camerino",
+      "description": "See clothes from any online store on yourself, in your own room and in different poses. Pairs with the Camerino Chrome extension.",
+      "category": "productivity"
+    }
+  ]
+}

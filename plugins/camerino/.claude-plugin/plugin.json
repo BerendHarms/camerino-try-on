@@ -1,0 +1,11 @@
+{
+  "name": "camerino",
+  "displayName": "Camerino – AI fitting room",
+  "version": "0.1.0",
+  "description": "See clothes from any online store on yourself, in your own room and in different poses. Works with the items you pick in Chrome with the Camerino extension, and lets you add photos of yourself from your computer.",
+  "author": {
+    "name": "Berend Harms"
+  },
+  "license": "UNLICENSED",
+  "keywords": ["fashion", "virtual try-on", "shopping", "mcp"]
+}

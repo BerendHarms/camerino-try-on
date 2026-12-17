@@ -1,0 +1,39 @@
+# Fly.io config. The app name must be globally unique: change it, or let
+# `fly launch --copy-config --name <name>` set it.
+app = 'camerino-try-on'
+primary_region = 'cdg' # Paris: photos of EU users stay in the EU
+
+[build]
+
+[env]
+  PORT = '8080'
+  CAMERINO_PUBLIC_URL = 'https://camerino-try-on.fly.dev'
+  # Beta: self-service sign-up, gated by CAMERINO_SIGNUP_CODE (a Fly secret).
+  CAMERINO_SIGNUP = 'open'
+  # All users together: at most 100 images a day (about $4 of Gemini).
+  CAMERINO_GLOBAL_DAILY_IMAGES = '100'
+
+# Photos, picked items and results live on this volume. The store is a JSON
+# file, so run exactly one machine.
+[mounts]
+  source = 'camerino_data'
+  destination = '/data'
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  # A try-on runs in the background for up to ~30 s: never stop the machine under it.
+  auto_stop_machines = 'off'
+  auto_start_machines = true
+  min_machines_running = 1
+
+  [[http_service.checks]]
+    method = 'GET'
+    path = '/api/health'
+    interval = '30s'
+    timeout = '5s'
+    grace_period = '10s'
+
+[[vm]]
+  size = 'shared-cpu-1x'
+  memory = '512mb'
